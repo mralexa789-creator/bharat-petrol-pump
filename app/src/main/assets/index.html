@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bharat petrol pump</title>
+  <link href="tailwind.css" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%; max-width: 100vw; overflow-x: hidden;
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #dbe3ec; color: #0f172a; margin: 0; padding: 0;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .paper-sheet {
+      width: 99%; max-width: 1440px; margin: 0 auto; background-color: #ffffff;
+      border: 1.5px solid #1e293b; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+    .reg-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .reg-table th, .reg-table td {
+      border: 1px solid #334155; padding: 2px 4px; font-size: 10px; line-height: 1.25;
+      overflow: visible; white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+    }
+    .cell-input {
+      width: 100%; min-width: 0; background: transparent; border: none; outline: none;
+      padding: 1px 2px; font-size: 10px; line-height: 1.25; color: #0f172a; overflow: visible;
+    }
+    .cell-input:focus { background-color: #fef9c3; box-shadow: inset 0 0 0 1px #ca8a04; border-radius: 2px; }
+    .slgn-input {
+      width: 100%; min-width: 0; border: none; border-bottom: 1.5px dashed #1e293b;
+      background: transparent; outline: none;
+      font-family: 'Brush Script MT', 'Segoe Script', cursive, sans-serif;
+      font-size: 16px; line-height: 1.25; color: #0f172a; padding: 2px 4px; overflow: visible;
+    }
+    .slgn-input:focus { background-color: #fef9c3; }
+    .photo-preview {
+      width: 100%; max-height: 90px; object-fit: cover; border: 1px solid #64748b;
+      border-radius: 2px; display: none;
+    }
+    .photo-preview.has-photo { display: block; }
+    @media (max-width: 640px) {
+      .reg-table th, .reg-table td { padding: 1.5px 2.5px; font-size: 8px; line-height: 1.2; }
+      .cell-input { font-size: 8px; line-height: 1.2; padding: 1px; }
+      .slgn-input { font-size: 13px; line-height: 1.2; }
+      .photo-preview { max-height: 68px; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 6mm; }
+      html, body { background: #ffffff !important; overflow: visible !important; }
+      .no-print { display: none !important; }
+      .paper-sheet { width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: 1.5px solid #0f172a !important; }
+      .cell-input:focus, .slgn-input:focus { background: transparent !important; box-shadow: none !important; }
+      input::placeholder { color: transparent !important; }
+      .photo-preview { max-height: 105px; }
+    }
+  </style>
+</head>
+<body class="py-1.5 sm:py-2.5">
+
+  <div class="no-print paper-sheet rounded-md px-2.5 py-1.5 mb-1.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold text-slate-900">
+      <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+      <span>Daily Cash Register Paper</span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="downloadPDF()" class="px-2.5 py-1 text-[10px] sm:text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded shadow-xs transition cursor-pointer">PDF Download</button>
+      <button type="button" onclick="clearAll()" class="px-2.5 py-1 text-[10px] sm:text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded shadow-xs transition cursor-pointer">Clear All</button>
+    </div>
+  </div>
+
+  <main class="paper-sheet rounded-md p-2 sm:p-3">
+
+    <section class="w-full mb-2">
+      <div class="grid grid-cols-2 gap-2 mb-1.5">
+        <div class="flex items-center gap-1.5 border border-slate-700 rounded-xs px-2 py-1 bg-slate-50/70 min-w-0">
+          <label for="nameInput" class="text-[10px] sm:text-xs font-extrabold text-slate-900 shrink-0">Name:</label>
+          <input type="text" id="nameInput" placeholder="Enter name..." class="cell-input font-semibold text-[10px] sm:text-xs" />
+        </div>
+        <div class="flex items-center gap-1.5 border border-slate-700 rounded-xs px-2 py-1 bg-slate-50/70 min-w-0">
+          <label for="dateInput" class="text-[10px] sm:text-xs font-extrabold text-slate-900 shrink-0">Date:</label>
+          <input type="date" id="dateInput" class="cell-input font-semibold text-[10px] sm:text-xs tabular-nums" />
+        </div>
+      </div>
+
+      <table class="reg-table bg-white w-full">
+        <thead>
+          <tr class="bg-slate-200 text-slate-950 font-bold">
+            <th class="text-right w-[20%]">Open</th>
+            <th class="text-right w-[20%]">Close</th>
+            <th class="text-right w-[18%]">Vtot</th>
+            <th class="text-right w-[20%]">Rate</th>
+            <th class="text-right w-[22%]">Amt</th>
+          </tr>
+        </thead>
+        <tbody id="readingBody">
+          <tr>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input open-val text-right font-semibold tabular-nums" /></td>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input close-val text-right font-semibold tabular-nums" /></td>
+            <td class="text-right font-bold bg-slate-50 tabular-nums"><span class="vtot-val">0.00</span></td>
+            <td><input type="number" step="any" value="102.45" oninput="recalc()" onchange="recalc()" class="cell-input rate-val text-right font-bold text-blue-900 tabular-nums" /></td>
+            <td class="text-right font-extrabold bg-slate-50 tabular-nums"><span class="amt-val">0.00</span></td>
+          </tr>
+          <tr>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input open-val text-right font-semibold tabular-nums" /></td>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input close-val text-right font-semibold tabular-nums" /></td>
+            <td class="text-right font-bold bg-slate-50 tabular-nums"><span class="vtot-val">0.00</span></td>
+            <td><input type="number" step="any" value="102.45" oninput="recalc()" onchange="recalc()" class="cell-input rate-val text-right font-bold text-blue-900 tabular-nums" /></td>
+            <td class="text-right font-extrabold bg-slate-50 tabular-nums"><span class="amt-val">0.00</span></td>
+          </tr>
+          <tr>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input open-val text-right font-semibold tabular-nums" /></td>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input close-val text-right font-semibold tabular-nums" /></td>
+            <td class="text-right font-bold bg-slate-50 tabular-nums"><span class="vtot-val">0.00</span></td>
+            <td><input type="number" step="any" value="113.52" oninput="recalc()" onchange="recalc()" class="cell-input rate-val text-right font-bold text-blue-900 tabular-nums" /></td>
+            <td class="text-right font-extrabold bg-slate-50 tabular-nums"><span class="amt-val">0.00</span></td>
+          </tr>
+          <tr>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input open-val text-right font-semibold tabular-nums" /></td>
+            <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input close-val text-right font-semibold tabular-nums" /></td>
+            <td class="text-right font-bold bg-slate-50 tabular-nums"><span class="vtot-val">0.00</span></td>
+            <td><input type="number" step="any" value="113.52" oninput="recalc()" onchange="recalc()" class="cell-input rate-val text-right font-bold text-blue-900 tabular-nums" /></td>
+            <td class="text-right font-extrabold bg-slate-50 tabular-nums"><span class="amt-val">0.00</span></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="bg-slate-200 font-extrabold text-slate-950">
+            <td colspan="3" class="text-left font-extrabold">Reading Total</td>
+            <td colspan="2" class="text-right tabular-nums"><span id="readingTotal">0.00</span></td>
+          </tr>
+          <tr class="bg-white font-bold text-slate-950">
+            <td colspan="3" class="text-left font-bold">Test Amount (-)</td>
+            <td colspan="2"><input type="number" step="any" id="testAmount" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input text-right font-bold tabular-nums" /></td>
+          </tr>
+          <tr class="bg-white font-bold text-slate-950">
+            <td colspan="3" class="text-left font-bold">Credit Amount (-)</td>
+            <td colspan="2"><input type="number" step="any" id="creditAmount" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input text-right font-bold tabular-nums" /></td>
+          </tr>
+          <tr class="bg-white font-bold text-slate-950">
+            <td colspan="3" class="text-left font-bold">Adun / Advance (+)</td>
+            <td colspan="2"><input type="number" step="any" id="advanceAmount" value="2000.00" oninput="recalc()" onchange="recalc()" class="cell-input text-right font-bold tabular-nums" /></td>
+          </tr>
+          <tr class="bg-slate-200 font-extrabold text-slate-950">
+            <td colspan="3" class="text-left font-extrabold">Total (Reading - Test - Credit + Adun)</td>
+            <td colspan="2" class="text-right tabular-nums"><span id="allTotal">2000.00</span></td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <section class="grid grid-cols-12 gap-2 items-start">
+
+      <div class="col-span-7 flex flex-col gap-2 min-w-0">
+
+        <table class="reg-table bg-white">
+          <thead>
+            <tr class="bg-slate-200 text-slate-950 font-bold">
+              <th class="text-left w-[56%]">PhonePe / Deductions</th>
+              <th class="text-right w-[44%]">Minus (-)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left font-bold text-slate-900">QR PhonePe</td>
+              <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" /></td>
+            </tr>
+            <tr>
+              <td class="text-left font-bold text-slate-900">PhonePe Card</td>
+              <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" /></td>
+            </tr>
+            <tr>
+              <td class="text-left font-bold text-slate-900">Pine Labs Card</td>
+              <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" /></td>
+            </tr>
+            <!-- Choose payment app (PhonePe, Google Pay, Paytm...) + amount; rows can be added -->
+          </tbody>
+          <tbody id="payBody"></tbody>
+          <tbody>
+            <tr class="no-print">
+              <td colspan="2" class="text-left">
+                <button type="button" onclick="addPayRow()" class="px-2 py-0.5 text-[9px] sm:text-[10px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xs cursor-pointer">+ Add Amount</button>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-200 font-extrabold">
+              <td class="text-left font-extrabold text-slate-950">Other Minus</td>
+              <td class="text-right text-rose-700 font-extrabold tabular-nums"><span id="otherMinusTotal">0.00</span></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <table class="reg-table bg-white">
+          <thead>
+            <tr class="bg-slate-200 text-slate-950 font-bold">
+              <th class="text-left w-[34%]">Notes</th>
+              <th class="text-center w-[28%]">Count</th>
+              <th class="text-right w-[38%]">Minus (-)</th>
+            </tr>
+          </thead>
+          <tbody id="notesBody">
+            <tr data-denom="1000">
+              <td class="text-left font-bold bg-slate-50">1000×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="500">
+              <td class="text-left font-bold bg-slate-50">500×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="200">
+              <td class="text-left font-bold bg-slate-50">200×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="100">
+              <td class="text-left font-bold bg-slate-50">100×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="50">
+              <td class="text-left font-bold bg-slate-50">50×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="20">
+              <td class="text-left font-bold bg-slate-50">20×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="10">
+              <td class="text-left font-bold bg-slate-50">10×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-200 font-extrabold">
+              <td colspan="2" class="text-left font-extrabold text-slate-950">Total Notes Minus</td>
+              <td class="text-right text-rose-700 font-extrabold tabular-nums"><span id="totalNotesMinus">0.00</span></td>
+            </tr>
+          </tfoot>
+        </table>
+
+      </div>
+
+      <div class="col-span-5 flex flex-col gap-2 min-w-0">
+
+        <table class="reg-table bg-white">
+          <thead>
+            <tr class="bg-slate-200 text-slate-950 font-bold">
+              <th class="text-left w-[34%]">Coins</th>
+              <th class="text-center w-[28%]">Count</th>
+              <th class="text-right w-[38%]">Minus (-)</th>
+            </tr>
+          </thead>
+          <tbody id="coinsBody">
+            <tr data-denom="20">
+              <td class="text-left font-bold bg-slate-50">20×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="10">
+              <td class="text-left font-bold bg-slate-50">10×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr class="bg-amber-100 font-extrabold text-slate-950">
+              <td colspan="2" class="text-left font-extrabold">Total Coin Amount</td>
+              <td class="text-right text-rose-700 font-extrabold tabular-nums"><span id="totalCoinAmount">0.00</span></td>
+            </tr>
+            <tr data-denom="5">
+              <td class="text-left font-bold bg-slate-50">5×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="2">
+              <td class="text-left font-bold bg-slate-50">2×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+            <tr data-denom="1">
+              <td class="text-left font-bold bg-slate-50">1×</td>
+              <td><input type="number" min="0" step="1" placeholder="0" oninput="recalc()" onchange="recalc()" class="cell-input cnt-val text-center font-bold tabular-nums" /></td>
+              <td class="text-right text-rose-700 font-bold tabular-nums"><span class="denom-amt">0.00</span></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-200 font-extrabold">
+              <td colspan="2" class="text-left font-extrabold text-slate-950">Total Cash Minus</td>
+              <td class="text-right text-rose-700 font-extrabold tabular-nums"><span id="totalCoinCashMinus">0.00</span></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="border border-slate-700 rounded-xs bg-slate-50 p-2 flex flex-col gap-1.5 min-w-0">
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span class="text-[10px] sm:text-xs font-extrabold text-slate-900">Selfie / Camera Photo</span>
+            <div class="flex items-center gap-1 flex-wrap no-print">
+              <button type="button" onclick="triggerCamera('user')" class="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xs cursor-pointer">Selfie Camera</button>
+              <button type="button" onclick="triggerCamera('environment')" class="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-indigo-700 hover:bg-indigo-800 text-white rounded-xs cursor-pointer">Back Camera</button>
+              <button type="button" onclick="triggerGallery()" class="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-400 rounded-xs cursor-pointer">Upload</button>
+              <button type="button" onclick="removePhoto()" class="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 rounded-xs cursor-pointer">Remove</button>
+            </div>
+          </div>
+
+          <input type="file" id="selfieCameraInput" accept="image/*" capture="user" class="hidden" onchange="handlePhotoSelected(event)" />
+          <input type="file" id="backCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+          <input type="file" id="galleryPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoSelected(event)" />
+
+          <img id="photoPreview" alt="Selfie or register photo" class="photo-preview" />
+          <div id="photoStatus" class="text-[9px] sm:text-[10px] text-slate-600 font-medium">No photo added (Selfie / Back camera / Upload)</div>
+        </div>
+
+        <div class="border border-slate-700 rounded-xs bg-white px-2.5 py-2 flex items-center gap-2 min-w-0">
+          <label for="signInput" class="text-[10px] sm:text-xs font-extrabold text-slate-900 shrink-0">Slgn:</label>
+          <input type="text" id="signInput" placeholder="Type signature..." class="slgn-input" />
+        </div>
+
+      </div>
+
+    </section>
+
+    <section class="mt-2 border border-slate-800 rounded-xs bg-slate-50 px-2.5 py-2 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2 text-[10px] sm:text-xs font-extrabold text-slate-900">
+        <span>Total (Reading - Test - Credit + Adun):</span>
+        <span id="grandReading" class="text-slate-900 font-extrabold tabular-nums shrink-0">0.00</span>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-[10px] sm:text-xs font-extrabold text-slate-900">
+        <span>Total Minus (PhonePe, Notes, Coins):</span>
+        <span id="grandMinus" class="text-rose-700 font-extrabold tabular-nums shrink-0">0.00</span>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-slate-950 border-t border-slate-300 pt-1">
+        <span id="netLabel">Plus</span>
+        <span id="netBalance" class="text-emerald-700 font-extrabold tabular-nums shrink-0">+2000.00</span>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+
+    var PAY_APPS = ['QR PhonePe', 'PhonePe Card', 'Pine Labs Card', 'Google Pay', 'Google Pay Card', 'Paytm', 'Paytm Card', 'BHIM UPI', 'Amazon Pay', 'Amazon Pay Card', 'Cred', 'Mobikwik', 'Other Card', 'Other'];
+
+    function addPayRow(app, amount) {
+      try {
+        const body = document.getElementById('payBody');
+        if (!body) return;
+        const tr = document.createElement('tr');
+        let opts = '<option value="">Amount</option>';
+        PAY_APPS.forEach(function (a) {
+          opts += '<option value="' + a + '"' + (a === app ? ' selected' : '') + '>' + a + '</option>';
+        });
+        tr.innerHTML =
+          '<td><select class="cell-input pay-method font-bold text-slate-900">' + opts + '</select></td>' +
+          '<td><div class="flex items-center gap-1">' +
+          '<input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" />' +
+          '<button type="button" onclick="removePayRow(this)" class="no-print shrink-0 px-1 text-rose-700 font-extrabold cursor-pointer" aria-label="Remove row">&times;</button>' +
+          '</div></td>';
+        if (amount) tr.querySelector('.ded-val').value = amount;
+        body.appendChild(tr);
+      } catch (err) {}
+    }
+
+    function removePayRow(btn) {
+      try {
+        const tr = btn.closest('tr');
+        const body = document.getElementById('payBody');
+        if (tr && body) {
+          tr.remove();
+          if (!body.children.length) addPayRow();
+          recalc();
+        }
+      } catch (err) {}
+    }
+
+
+    /* Auto-save: everything typed is kept in this browser and restored on reopen */
+    var STORE_KEY = 'dailyCashRegister.v1';
+
+    function staticInputs() {
+      return Array.from(document.querySelectorAll('input:not([type="file"])')).filter(function (el) {
+        return !el.closest('#payBody');
+      });
+    }
+
+    function saveState() {
+      try {
+        var data = {
+          f: staticInputs().map(function (e) { return e.value; }),
+          pay: Array.from(document.querySelectorAll('#payBody tr')).map(function (tr) {
+            return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
+          })
+        };
+        localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      } catch (err) {}
+    }
+
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return false;
+        var d = JSON.parse(raw);
+        var els = staticInputs();
+        if (!d || !d.f || d.f.length !== els.length) return false;
+        els.forEach(function (e, i) { e.value = d.f[i]; });
+        var pb = document.getElementById('payBody');
+        if (pb) pb.innerHTML = '';
+        (d.pay || []).forEach(function (p) { addPayRow(p.a, p.v); });
+        if (pb && !pb.children.length) addPayRow();
+        return true;
+      } catch (err) { return false; }
+    }
+
+    document.addEventListener('change', saveState);
+
+    function fmt(num) {
+      const parsed = parseFloat(num);
+      if (!Number.isFinite(parsed)) return '0.00';
+      const r = Math.round(parsed * 100) / 100;
+      return (r === 0 ? 0 : r).toFixed(2);
+    }
+
+    function recalc() {
+      try {
+        let readingSum = 0;
+        document.querySelectorAll('#readingBody tr').forEach((row) => {
+          const openEl = row.querySelector('.open-val');
+          const closeEl = row.querySelector('.close-val');
+          const vtotEl = row.querySelector('.vtot-val');
+          const rateEl = row.querySelector('.rate-val');
+          const amtEl = row.querySelector('.amt-val');
+          if (!openEl || !closeEl || !vtotEl || !rateEl || !amtEl) return;
+          const openVal = parseFloat(openEl.value) || 0;
+          const closeVal = parseFloat(closeEl.value) || 0;
+          const rateVal = parseFloat(rateEl.value) || 0;
+          const vtot = Math.abs(closeVal - openVal);
+          const amt = vtot * rateVal;
+          vtotEl.textContent = fmt(vtot);
+          amtEl.textContent = fmt(amt);
+          readingSum += amt;
+        });
+
+        const readingTotalEl = document.getElementById('readingTotal');
+        if (readingTotalEl) readingTotalEl.textContent = fmt(readingSum);
+
+        // Test Amount and Credit Amount are MINUSED, Adun/Advance is ADDED
+        const testEl = document.getElementById('testAmount');
+        const advEl = document.getElementById('advanceAmount');
+        const creditEl = document.getElementById('creditAmount');
+        const grandTotal = readingSum - Math.abs(parseFloat(testEl ? testEl.value : 0) || 0) - Math.abs(parseFloat(creditEl ? creditEl.value : 0) || 0) + (parseFloat(advEl ? advEl.value : 0) || 0);
+        const allTotalEl = document.getElementById('allTotal');
+        if (allTotalEl) allTotalEl.textContent = fmt(grandTotal);
+
+        let otherMinusSum = 0;
+        document.querySelectorAll('.ded-val').forEach((input) => {
+          otherMinusSum += Math.abs(parseFloat(input.value) || 0);
+        });
+        const otherMinusEl = document.getElementById('otherMinusTotal');
+        if (otherMinusEl) otherMinusEl.textContent = otherMinusSum > 0 ? '-' + fmt(otherMinusSum) : '0.00';
+
+        let notesMinusSum = 0;
+        document.querySelectorAll('#notesBody tr[data-denom]').forEach((row) => {
+          const denom = parseFloat(row.getAttribute('data-denom')) || 0;
+          const cntInput = row.querySelector('.cnt-val');
+          const amtSpan = row.querySelector('.denom-amt');
+          const count = Math.max(0, parseFloat(cntInput ? cntInput.value : 0) || 0);
+          const lineAmt = denom * count;
+          if (amtSpan) amtSpan.textContent = lineAmt > 0 ? '-' + fmt(lineAmt) : '0.00';
+          notesMinusSum += lineAmt;
+        });
+        const totalNotesMinusEl = document.getElementById('totalNotesMinus');
+        if (totalNotesMinusEl) totalNotesMinusEl.textContent = notesMinusSum > 0 ? '-' + fmt(notesMinusSum) : '0.00';
+
+        let coinsMinusSum = 0;
+        let coinGroupTo10MinusSum = 0;
+        document.querySelectorAll('#coinsBody tr[data-denom]').forEach((row) => {
+          const denom = parseFloat(row.getAttribute('data-denom')) || 0;
+          const cntInput = row.querySelector('.cnt-val');
+          const amtSpan = row.querySelector('.denom-amt');
+          const count = Math.max(0, parseFloat(cntInput ? cntInput.value : 0) || 0);
+          const lineAmt = denom * count;
+          if (amtSpan) amtSpan.textContent = lineAmt > 0 ? '-' + fmt(lineAmt) : '0.00';
+          coinsMinusSum += lineAmt;
+          if (denom >= 10) coinGroupTo10MinusSum += lineAmt;
+        });
+        const totalCoinAmountEl = document.getElementById('totalCoinAmount');
+        if (totalCoinAmountEl) totalCoinAmountEl.textContent = coinGroupTo10MinusSum > 0 ? '-' + fmt(coinGroupTo10MinusSum) : '0.00';
+        const totalCoinCashMinusEl = document.getElementById('totalCoinCashMinus');
+        if (totalCoinCashMinusEl) totalCoinCashMinusEl.textContent = coinsMinusSum > 0 ? '-' + fmt(coinsMinusSum) : '0.00';
+
+        const totalMinus = otherMinusSum + notesMinusSum + coinsMinusSum;
+        const grandMinusEl = document.getElementById('grandMinus');
+        if (grandMinusEl) grandMinusEl.textContent = totalMinus > 0 ? '-' + fmt(totalMinus) : '0.00';
+
+        const grandReadingEl = document.getElementById('grandReading');
+        if (grandReadingEl) grandReadingEl.textContent = fmt(grandTotal);
+
+        // Reading Total - all minus entries. Left over = Short, extra = Plus.
+        const remaining = Math.round((grandTotal - totalMinus) * 100) / 100;
+        const netBalanceEl = document.getElementById('netBalance');
+        const netLabelEl = document.getElementById('netLabel');
+        if (netBalanceEl && netLabelEl) {
+          if (remaining > 0) {
+            netLabelEl.textContent = 'Short (Minus)';
+            netBalanceEl.textContent = '-' + fmt(remaining);
+            netBalanceEl.className = 'text-rose-700 font-extrabold tabular-nums shrink-0';
+          } else if (remaining < 0) {
+            netLabelEl.textContent = 'Plus';
+            netBalanceEl.textContent = '+' + fmt(Math.abs(remaining));
+            netBalanceEl.className = 'text-emerald-700 font-extrabold tabular-nums shrink-0';
+          } else {
+            netLabelEl.textContent = 'Tally OK';
+            netBalanceEl.textContent = '0.00';
+            netBalanceEl.className = 'text-slate-900 font-extrabold tabular-nums shrink-0';
+          }
+        }
+      } catch (err) {}
+      saveState();
+    }
+
+    function triggerCamera(facingMode) {
+      try {
+        const inputId = facingMode === 'user' ? 'selfieCameraInput' : 'backCameraInput';
+        const inputEl = document.getElementById(inputId);
+        if (window.AndroidBridge && window.AndroidBridge.setFacing) window.AndroidBridge.setFacing(facingMode);
+        if (inputEl) { inputEl.value = ''; inputEl.click(); }
+      } catch (err) {}
+    }
+
+    function triggerGallery() {
+      try {
+        if (window.AndroidBridge && window.AndroidBridge.setFacing) window.AndroidBridge.setFacing('gallery');
+        const inputEl = document.getElementById('galleryPhotoInput');
+        if (inputEl) { inputEl.value = ''; inputEl.click(); }
+      } catch (err) {}
+    }
+
+    function handlePhotoSelected(event) {
+      try {
+        const file = event && event.target && event.target.files ? event.target.files[0] : null;
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (loadEvent) {
+          const imgEl = document.getElementById('photoPreview');
+          const statusEl = document.getElementById('photoStatus');
+          if (imgEl && loadEvent.target && loadEvent.target.result) {
+            imgEl.src = loadEvent.target.result;
+            imgEl.classList.add('has-photo');
+          }
+          if (statusEl) statusEl.textContent = 'Photo attached: ' + file.name;
+        };
+        reader.readAsDataURL(file);
+      } catch (err) {}
+    }
+
+    function removePhoto() {
+      try {
+        const imgEl = document.getElementById('photoPreview');
+        const statusEl = document.getElementById('photoStatus');
+        ['selfieCameraInput', 'backCameraInput', 'galleryPhotoInput'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        if (imgEl) { imgEl.removeAttribute('src'); imgEl.classList.remove('has-photo'); }
+        if (statusEl) statusEl.textContent = 'No photo added (Selfie / Back camera / Upload)';
+      } catch (err) {}
+    }
+
+    function clearAll() {
+      try {
+        document.getElementById('nameInput').value = '';
+        document.getElementById('dateInput').value = '';
+        document.getElementById('signInput').value = '';
+        removePhoto();
+        const tA = document.getElementById('testAmount'); if (tA) tA.value = '';
+        const cA = document.getElementById('creditAmount'); if (cA) cA.value = '';
+        const aA = document.getElementById('advanceAmount'); if (aA) aA.value = '2000.00';
+        document.querySelectorAll('.open-val, .close-val, .cnt-val').forEach((el) => { el.value = ''; });
+        const defaultRates = ['102.45', '102.45', '113.52', '113.52'];
+        document.querySelectorAll('.rate-val').forEach((el, idx) => { el.value = defaultRates[idx] || ''; });
+        const pb = document.getElementById('payBody'); if (pb) pb.innerHTML = ''; addPayRow();
+        document.querySelectorAll('.ded-val').forEach((el, idx) => { el.value = ''; });
+        recalc();
+      } catch (err) {}
+    }
+
+    function downloadPDF() {
+      // Android app: native print/save-as-PDF bridge; browser: normal print
+      if (window.AndroidBridge && window.AndroidBridge.printPage) {
+        window.AndroidBridge.printPage();
+      } else {
+        window.print();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', function () { if (!loadState()) addPayRow(); recalc(); });
+  </script>
+</body>
+</html>
