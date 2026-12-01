@@ -113,7 +113,10 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
+                // Let the page handle Back (history/register -> home); close the app from Home
+                webView.evaluateJavascript("(window.handleBack ? window.handleBack() : false)") { result ->
+                    if (result != "true") finish()
+                }
             }
         })
 

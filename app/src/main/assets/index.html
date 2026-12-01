@@ -61,12 +61,46 @@
 </head>
 <body class="py-1.5 sm:py-2.5">
 
-  <div class="no-print paper-sheet rounded-md px-2.5 py-1.5 mb-1.5 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold text-slate-900">
-      <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
-      <span>Daily Cash Register Paper</span>
+  <!-- HOME SCREEN -->
+  <div id="homeView">
+    <div class="paper-sheet rounded-md p-4 flex flex-col gap-3" style="max-width:520px">
+      <div class="flex items-center gap-2 text-base font-extrabold text-slate-900">
+        <span class="w-3 h-3 rounded-full bg-emerald-600 shrink-0"></span>
+        <span>Bharat Petrol Pump</span>
+      </div>
+      <div class="text-xs font-semibold text-slate-600">Daily Cash Register &middot; <span id="homeDate"></span></div>
+      <button type="button" onclick="newPage()" class="w-full py-4 text-base font-extrabold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-md cursor-pointer">+ New Page (नया पेज)</button>
+      <button type="button" onclick="showView('register')" class="w-full py-3 text-sm font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded-md cursor-pointer">Current Page (चालू पेज खोलें)</button>
+      <button type="button" onclick="showView('history')" class="w-full py-4 text-base font-extrabold text-white bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-800 rounded-md cursor-pointer">Saved Pages / History</button>
+      <div class="text-xs font-semibold text-slate-600">Saved pages: <span id="homeCount" class="font-extrabold text-slate-900">0</span></div>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0">
+  </div>
+
+  <!-- HISTORY SCREEN -->
+  <div id="historyView" hidden>
+    <div class="paper-sheet rounded-md p-3 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="showView('home')" class="px-2.5 py-1 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-400 rounded cursor-pointer">&larr; Home</button>
+        <span class="text-sm font-extrabold text-slate-900">History</span>
+        <span class="w-12"></span>
+      </div>
+      <div id="historyList" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <div id="toast" hidden style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:700;z-index:50;max-width:90%;text-align:center"></div>
+
+  <!-- REGISTER SCREEN -->
+  <div id="registerView" hidden>
+
+
+  <div class="no-print paper-sheet rounded-md px-2.5 py-1.5 mb-1.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold text-slate-900 min-w-0">
+      <button type="button" onclick="showView('home')" class="px-2 py-1 text-[10px] sm:text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-400 rounded cursor-pointer shrink-0">&larr; Home</button>
+      <span>Cash Register</span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+      <button type="button" onclick="saveEntry()" class="px-2.5 py-1 text-[10px] sm:text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded shadow-xs transition cursor-pointer">Save</button>
       <button type="button" onclick="downloadPDF()" class="px-2.5 py-1 text-[10px] sm:text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded shadow-xs transition cursor-pointer">PDF Download</button>
       <button type="button" onclick="clearAll()" class="px-2.5 py-1 text-[10px] sm:text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded shadow-xs transition cursor-pointer">Clear All</button>
     </div>
@@ -158,7 +192,7 @@
         <table class="reg-table bg-white">
           <thead>
             <tr class="bg-slate-200 text-slate-950 font-bold">
-              <th class="text-left w-[56%]">PhonePe / Deductions</th>
+              <th class="text-left w-[56%]">Payments (PhonePe / Paytm / Google Pay / Card)</th>
               <th class="text-right w-[44%]">Minus (-)</th>
             </tr>
           </thead>
@@ -341,6 +375,7 @@
     </section>
 
   </main>
+  </div>
 
   <script>
 
@@ -396,6 +431,7 @@
             return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
           })
         };
+        data.id = (typeof currentId !== 'undefined') ? currentId : null;
         localStorage.setItem(STORE_KEY, JSON.stringify(data));
       } catch (err) {}
     }
@@ -408,6 +444,7 @@
         var els = staticInputs();
         if (!d || !d.f || d.f.length !== els.length) return false;
         els.forEach(function (e, i) { e.value = d.f[i]; });
+        currentId = d.id || null;
         var pb = document.getElementById('payBody');
         if (pb) pb.innerHTML = '';
         (d.pay || []).forEach(function (p) { addPayRow(p.a, p.v); });
@@ -417,6 +454,166 @@
     }
 
     document.addEventListener('change', saveState);
+
+
+    /* ---------- Views, History ---------- */
+    var HIST_KEY = 'dcr.history.v1';
+    var currentView = 'home';
+    var toastTimer = null;
+
+    function esc(t) {
+      return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function todayStr() {
+      try { return new Date().toLocaleDateString('en-CA'); } catch (e) {
+        var d = new Date();
+        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      }
+    }
+
+    function fmtDate(s) {
+      var p = String(s || '').split('-');
+      return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : s;
+    }
+
+    function txt(id) {
+      var el = document.getElementById(id);
+      return el ? el.textContent : '';
+    }
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(HIST_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+
+    function storeHistory(h) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); return true; } catch (e) { return false; }
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.hidden = true; }, 2500);
+    }
+
+    function snapshot() {
+      return {
+        f: staticInputs().map(function (e) { return e.value; }),
+        pay: Array.from(document.querySelectorAll('#payBody tr')).map(function (tr) {
+          return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
+        })
+      };
+    }
+
+    function saveEntry(silent) {
+      try {
+        var dateEl = document.getElementById('dateInput');
+        if (!dateEl.value) dateEl.value = todayStr();
+        recalc();
+        if (!currentId) currentId = 'p' + Date.now();
+        var h = loadHistory();
+        h[currentId] = {
+          date: dateEl.value,
+          name: document.getElementById('nameInput').value,
+          savedAt: Date.now(),
+          data: snapshot(),
+          sum: { total: txt('grandReading'), minus: txt('grandMinus'), label: txt('netLabel'), net: txt('netBalance') }
+        };
+        var ok = storeHistory(h);
+        saveState();
+        if (!silent) showToast(ok ? 'Page saved: ' + fmtDate(dateEl.value) : 'Save नहीं हो पाया');
+        return ok;
+      } catch (err) { if (!silent) showToast('Save नहीं हो पाया'); return false; }
+    }
+
+    function newPage() {
+      clearAll();
+      showView('register');
+    }
+
+    function loadEntry(date) {
+      try {
+        var e = loadHistory()[date];
+        if (!e || !e.data) return;
+        var els = staticInputs();
+        if (!e.data.f || e.data.f.length !== els.length) { showToast('यह एंट्री खुल नहीं सकती'); return; }
+        els.forEach(function (el, i) { el.value = e.data.f[i]; });
+        currentId = date;
+        var pb = document.getElementById('payBody');
+        if (pb) pb.innerHTML = '';
+        (e.data.pay || []).forEach(function (p) { addPayRow(p.a, p.v); });
+        if (pb && !pb.children.length) addPayRow();
+        recalc();
+        showView('register');
+      } catch (err) {}
+    }
+
+    function renderHistory() {
+      var list = document.getElementById('historyList');
+      if (!list) return;
+      var h = loadHistory();
+      var dates = Object.keys(h).sort(function (x, y) { return (h[y].savedAt || 0) - (h[x].savedAt || 0); });
+      if (!dates.length) {
+        list.innerHTML = '<div class="text-xs font-semibold text-slate-600 py-4 text-center">अभी कोई पेज सेव नहीं है। Register में "Save" दबाइए।</div>';
+        return;
+      }
+      list.innerHTML = dates.map(function (d) {
+        var e = h[d], s = e.sum || {};
+        var cls = /Short/.test(s.label || '') ? 'text-rose-700' : (/Plus/.test(s.label || '') ? 'text-emerald-700' : 'text-slate-900');
+        return '<div class="border border-slate-700 rounded-xs bg-slate-50 p-2 flex flex-col gap-1.5">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-sm font-extrabold text-slate-900 tabular-nums">' + esc(fmtDate(h[d].date || '')) + '</span>' +
+            '<span class="text-xs font-semibold text-slate-600 truncate">' + esc(e.name || '') + '</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-1 text-xs font-semibold text-slate-900 tabular-nums">' +
+            '<span>Total: ' + esc(s.total) + '</span><span>Minus: ' + esc(s.minus) + '</span>' +
+          '</div>' +
+          '<div class="text-sm font-extrabold tabular-nums ' + cls + '">' + esc(s.label) + ': ' + esc(s.net) + '</div>' +
+          '<div class="flex items-center gap-2">' +
+            '<button type="button" data-act="open" data-date="' + esc(d) + '" class="px-3 py-1 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded cursor-pointer">Open</button>' +
+            '<button type="button" data-act="del" data-date="' + esc(d) + '" class="px-3 py-1 text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 rounded cursor-pointer">Delete</button>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function showView(name) {
+      ['home', 'history', 'register'].forEach(function (v) {
+        var el = document.getElementById(v + 'View');
+        if (el) el.hidden = (v !== name);
+      });
+      currentView = name;
+      if (name === 'history') renderHistory();
+      if (name === 'home') {
+        var n = Object.keys(loadHistory()).length;
+        var c = document.getElementById('homeCount'); if (c) c.textContent = n;
+        var d = document.getElementById('homeDate'); if (d) d.textContent = fmtDate(todayStr());
+      }
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+
+    // Android back button: go to Home first, then close the app
+    window.handleBack = function () {
+      if (currentView !== 'home') { showView('home'); return true; }
+      return false;
+    };
+
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('#historyList button[data-act]') : null;
+      if (!b) return;
+      var date = b.getAttribute('data-date');
+      if (b.getAttribute('data-act') === 'open') { loadEntry(date); return; }
+      if (b.getAttribute('data-sure') === '1') {
+        var h = loadHistory(); delete h[date]; storeHistory(h); renderHistory(); showToast('Deleted');
+      } else {
+        b.setAttribute('data-sure', '1'); b.textContent = 'पक्का? Delete';
+        setTimeout(function () { try { b.setAttribute('data-sure', '0'); b.textContent = 'Delete'; } catch (e) {} }, 3000);
+      }
+    });
 
     function fmt(num) {
       const parsed = parseFloat(num);
@@ -573,8 +770,10 @@
 
     function clearAll() {
       try {
+        if ((parseFloat(txt('readingTotal')) || 0) > 0) { saveEntry(true); showToast('पेज सेव हो गया, नया खाली पेज'); }
+        currentId = null;
         document.getElementById('nameInput').value = '';
-        document.getElementById('dateInput').value = '';
+        document.getElementById('dateInput').value = todayStr();
         document.getElementById('signInput').value = '';
         removePhoto();
         const tA = document.getElementById('testAmount'); if (tA) tA.value = '';
@@ -598,7 +797,12 @@
       }
     }
 
-    window.addEventListener('DOMContentLoaded', function () { if (!loadState()) addPayRow(); recalc(); });
+    window.addEventListener('DOMContentLoaded', function () {
+      if (!loadState()) addPayRow();
+      var de = document.getElementById('dateInput'); if (de && !de.value) de.value = todayStr();
+      recalc();
+      showView('home');
+    });
   </script>
 </body>
 </html>
