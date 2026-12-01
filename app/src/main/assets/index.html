@@ -402,6 +402,9 @@
     }
 
     function fillStaticSelects() {
+      var dl = document.getElementById('payOptions');
+      if (!dl) { dl = document.createElement('datalist'); dl.id = 'payOptions'; document.body.appendChild(dl); }
+      dl.innerHTML = PAY_APPS.map(function (a) { return '<option value="' + a + '"></option>'; }).join('');
       document.querySelectorAll('select.pay-static').forEach(function (sel) {
         var d = sel.getAttribute('data-default');
         sel.innerHTML = payOptionsHtml(d, '');
@@ -424,16 +427,13 @@
         const body = document.getElementById('payBody');
         if (!body) return;
         const tr = document.createElement('tr');
-        let opts = '<option value="">Amount</option>';
-        PAY_APPS.forEach(function (a) {
-          opts += '<option value="' + a + '"' + (a === app ? ' selected' : '') + '>' + a + '</option>';
-        });
         tr.innerHTML =
-          '<td><select class="cell-input pay-method font-bold text-slate-900">' + opts + '</select></td>' +
+          '<td><input type="text" list="payOptions" autocomplete="off" placeholder="नाम / Card लिखिए या चुनिए" class="cell-input pay-label font-bold text-slate-900" /></td>' +
           '<td><div class="flex items-center gap-1">' +
           '<input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" />' +
           '<button type="button" onclick="removePayRow(this)" class="no-print shrink-0 px-1 text-rose-700 font-extrabold cursor-pointer" aria-label="Remove row">&times;</button>' +
           '</div></td>';
+        if (app) tr.querySelector('.pay-label').value = app;
         if (amount) tr.querySelector('.ded-val').value = amount;
         body.appendChild(tr);
       } catch (err) {}
@@ -466,7 +466,7 @@
         var data = {
           f: staticInputs().map(function (e) { return e.value; }),
           pay: Array.from(document.querySelectorAll('#payBody tr')).map(function (tr) {
-            return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
+            return { a: tr.querySelector('.pay-label').value, v: tr.querySelector('.ded-val').value };
           })
         };
         data.s = staticSelectValues();
@@ -548,7 +548,7 @@
         s: staticSelectValues(),
         f: staticInputs().map(function (e) { return e.value; }),
         pay: Array.from(document.querySelectorAll('#payBody tr')).map(function (tr) {
-          return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
+          return { a: tr.querySelector('.pay-label').value, v: tr.querySelector('.ded-val').value };
         })
       };
     }
