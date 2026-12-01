@@ -1,4 +1,4 @@
-# Bharat Petrol Pump - Android ऐप
+# Kokiya Daily Register - Android ऐप
 
 ऐप का पूरा UI और हिसाब `app/src/main/assets/index.html` में है।
 
