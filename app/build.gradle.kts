@@ -15,9 +15,23 @@ android {
         versionName = "1.0"
     }
 
+    // One fixed key, so every new APK installs over the old one
+    signingConfigs {
+        create("fixed") {
+            storeFile = rootProject.file("release.keystore")
+            storePassword = "bharat123"
+            keyAlias = "bharat"
+            keyPassword = "bharat123"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
     compileOptions {

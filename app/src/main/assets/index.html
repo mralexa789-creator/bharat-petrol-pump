@@ -534,13 +534,13 @@
       try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); return true; } catch (e) { return false; }
     }
 
-    function showToast(msg) {
+    function showToast(msg, ms) {
       var t = document.getElementById('toast');
       if (!t) return;
       t.textContent = msg;
       t.hidden = false;
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { t.hidden = true; }, 2500);
+      toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2500);
     }
 
     function snapshot() {
@@ -836,6 +836,7 @@
     }
 
     function downloadPDF() {
+      if (!CAN_PRINT) { showToast('PDF इस ब्राउज़र पेज में नहीं बनता। PDF के लिए ऐप (APK) या DailyCashRegister.html फ़ाइल इस्तेमाल कीजिए।', 6000); return; }
       var nm = 'Cash_Register_' + fmtDate(document.getElementById('dateInput').value || todayStr()) + '_' + (document.getElementById('nameInput').value || 'Page');
       nm = nm.replace(/[^A-Za-z0-9_-]+/g, '_');
       if (window.AndroidBridge && window.AndroidBridge.printPageNamed) {
