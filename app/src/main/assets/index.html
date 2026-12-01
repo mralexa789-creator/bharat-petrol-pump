@@ -198,15 +198,15 @@
           </thead>
           <tbody>
             <tr>
-              <td class="text-left font-bold text-slate-900">QR PhonePe</td>
+              <td><select class="cell-input pay-method pay-static font-bold text-slate-900" data-default="QR PhonePe"></select></td>
               <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" /></td>
             </tr>
             <tr>
-              <td class="text-left font-bold text-slate-900">PhonePe Card</td>
+              <td><select class="cell-input pay-method pay-static font-bold text-slate-900" data-default="PhonePe Card"></select></td>
               <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" /></td>
             </tr>
             <tr>
-              <td class="text-left font-bold text-slate-900">Pine Labs Card</td>
+              <td><select class="cell-input pay-method pay-static font-bold text-slate-900" data-default="Pine Labs Card"></select></td>
               <td><input type="number" step="any" placeholder="0.00" oninput="recalc()" onchange="recalc()" class="cell-input ded-val text-right font-semibold tabular-nums" /></td>
             </tr>
             <!-- Choose payment app (PhonePe, Google Pay, Paytm...) + amount; rows can be added -->
@@ -379,7 +379,40 @@
 
   <script>
 
-    var PAY_APPS = ['QR PhonePe', 'PhonePe Card', 'Pine Labs Card', 'Google Pay', 'Google Pay Card', 'Paytm', 'Paytm Card', 'BHIM UPI', 'Amazon Pay', 'Amazon Pay Card', 'Cred', 'Mobikwik', 'Other Card', 'Other'];
+    var PAY_APPS = [
+      'QR PhonePe', 'PhonePe UPI', 'PhonePe Card',
+      'QR Google Pay', 'Google Pay UPI', 'Google Pay Card',
+      'QR Paytm', 'Paytm UPI', 'Paytm Card',
+      'Pine Labs Card', 'BHIM UPI',
+      'Amazon Pay', 'Cred', 'Mobikwik',
+      'Other QR', 'Other Card', 'Other'
+    ];
+
+    function payOptionsHtml(selected, placeholder) {
+      var o = placeholder ? '<option value="">' + placeholder + '</option>' : '';
+      PAY_APPS.forEach(function (a) {
+        o += '<option value="' + a + '"' + (a === selected ? ' selected' : '') + '>' + a + '</option>';
+      });
+      return o;
+    }
+
+    function fillStaticSelects() {
+      document.querySelectorAll('select.pay-static').forEach(function (sel) {
+        var d = sel.getAttribute('data-default');
+        sel.innerHTML = payOptionsHtml(d, '');
+        sel.value = d;
+      });
+    }
+
+    function staticSelectValues() {
+      return Array.from(document.querySelectorAll('select.pay-static')).map(function (e) { return e.value; });
+    }
+
+    function applyStaticSelects(arr) {
+      document.querySelectorAll('select.pay-static').forEach(function (sel, i) {
+        sel.value = (arr && arr[i]) ? arr[i] : sel.getAttribute('data-default');
+      });
+    }
 
     function addPayRow(app, amount) {
       try {
@@ -431,6 +464,7 @@
             return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
           })
         };
+        data.s = staticSelectValues();
         data.id = (typeof currentId !== 'undefined') ? currentId : null;
         localStorage.setItem(STORE_KEY, JSON.stringify(data));
       } catch (err) {}
@@ -445,6 +479,7 @@
         if (!d || !d.f || d.f.length !== els.length) return false;
         els.forEach(function (e, i) { e.value = d.f[i]; });
         currentId = d.id || null;
+        applyStaticSelects(d.s);
         var pb = document.getElementById('payBody');
         if (pb) pb.innerHTML = '';
         (d.pay || []).forEach(function (p) { addPayRow(p.a, p.v); });
@@ -459,6 +494,7 @@
     /* ---------- Views, History ---------- */
     var HIST_KEY = 'dcr.history.v1';
     var currentView = 'home';
+    var currentId = null;
     var toastTimer = null;
 
     function esc(t) {
@@ -503,6 +539,7 @@
 
     function snapshot() {
       return {
+        s: staticSelectValues(),
         f: staticInputs().map(function (e) { return e.value; }),
         pay: Array.from(document.querySelectorAll('#payBody tr')).map(function (tr) {
           return { a: tr.querySelector('.pay-method').value, v: tr.querySelector('.ded-val').value };
@@ -544,6 +581,7 @@
         if (!e.data.f || e.data.f.length !== els.length) { showToast('यह एंट्री खुल नहीं सकती'); return; }
         els.forEach(function (el, i) { el.value = e.data.f[i]; });
         currentId = date;
+        applyStaticSelects(e.data.s);
         var pb = document.getElementById('payBody');
         if (pb) pb.innerHTML = '';
         (e.data.pay || []).forEach(function (p) { addPayRow(p.a, p.v); });
@@ -772,6 +810,7 @@
       try {
         if ((parseFloat(txt('readingTotal')) || 0) > 0) { saveEntry(true); showToast('पेज सेव हो गया, नया खाली पेज'); }
         currentId = null;
+        applyStaticSelects(null);
         document.getElementById('nameInput').value = '';
         document.getElementById('dateInput').value = todayStr();
         document.getElementById('signInput').value = '';
@@ -798,6 +837,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', function () {
+      fillStaticSelects();
       if (!loadState()) addPayRow();
       var de = document.getElementById('dateInput'); if (de && !de.value) de.value = todayStr();
       recalc();
