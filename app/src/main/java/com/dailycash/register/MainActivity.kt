@@ -37,13 +37,22 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun printPage() {
+            printNamed("Daily_Cash_Register")
+        }
+
+        @JavascriptInterface
+        fun printPageNamed(name: String) {
+            printNamed(name)
+        }
+
+        private fun printNamed(name: String) {
             runOnUiThread {
                 val pm = getSystemService(Context.PRINT_SERVICE) as PrintManager
-                val adapter = webView.createPrintDocumentAdapter("Daily_Cash_Register")
+                val adapter = webView.createPrintDocumentAdapter(name)
                 val attrs = PrintAttributes.Builder()
                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
                     .build()
-                pm.print("Daily Cash Register", adapter, attrs)
+                pm.print(name, adapter, attrs)
             }
         }
     }

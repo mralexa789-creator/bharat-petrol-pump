@@ -374,6 +374,11 @@
       </div>
     </section>
 
+    <section class="no-print mt-2 grid grid-cols-2 gap-2">
+      <button type="button" onclick="saveEntry()" class="py-3 text-sm font-extrabold text-white bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-800 rounded-md cursor-pointer">Save Page (सेव करें)</button>
+      <button type="button" onclick="downloadPDF()" class="py-3 text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-md cursor-pointer">PDF Download</button>
+    </section>
+
   </main>
   </div>
 
@@ -493,6 +498,7 @@
 
     /* ---------- Views, History ---------- */
     var HIST_KEY = 'dcr.history.v1';
+    var CAN_PRINT = true;
     var currentView = 'home';
     var currentId = null;
     var toastTimer = null;
@@ -614,6 +620,7 @@
           '<div class="text-sm font-extrabold tabular-nums ' + cls + '">' + esc(s.label) + ': ' + esc(s.net) + '</div>' +
           '<div class="flex items-center gap-2">' +
             '<button type="button" data-act="open" data-date="' + esc(d) + '" class="px-3 py-1 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded cursor-pointer">Open</button>' +
+            (CAN_PRINT ? '<button type="button" data-act="pdf" data-date="' + esc(d) + '" class="px-3 py-1 text-xs font-bold text-white bg-slate-700 hover:bg-slate-800 rounded cursor-pointer">PDF</button>' : '') +
             '<button type="button" data-act="del" data-date="' + esc(d) + '" class="px-3 py-1 text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 rounded cursor-pointer">Delete</button>' +
           '</div></div>';
       }).join('');
@@ -645,6 +652,7 @@
       if (!b) return;
       var date = b.getAttribute('data-date');
       if (b.getAttribute('data-act') === 'open') { loadEntry(date); return; }
+      if (b.getAttribute('data-act') === 'pdf') { loadEntry(date); setTimeout(downloadPDF, 500); return; }
       if (b.getAttribute('data-sure') === '1') {
         var h = loadHistory(); delete h[date]; storeHistory(h); renderHistory(); showToast('Deleted');
       } else {
@@ -828,8 +836,11 @@
     }
 
     function downloadPDF() {
-      // Android app: native print/save-as-PDF bridge; browser: normal print
-      if (window.AndroidBridge && window.AndroidBridge.printPage) {
+      var nm = 'Cash_Register_' + fmtDate(document.getElementById('dateInput').value || todayStr()) + '_' + (document.getElementById('nameInput').value || 'Page');
+      nm = nm.replace(/[^A-Za-z0-9_-]+/g, '_');
+      if (window.AndroidBridge && window.AndroidBridge.printPageNamed) {
+        window.AndroidBridge.printPageNamed(nm);
+      } else if (window.AndroidBridge && window.AndroidBridge.printPage) {
         window.AndroidBridge.printPage();
       } else {
         window.print();
